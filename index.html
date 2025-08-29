@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Form Turnamen EWC - Edit & Batalkan</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Pendaftaran Turnamen E-Sport</h1>
+            <p>Daftar dan dapatkan hadiahnya sekarang juga!</p>
+        </header>
+        
+        <div class="content">
+            <section class="form-section">
+                <h2>Form Pendaftaran</h2>
+                <form id="registrationForm">
+                    <div class="form-group">
+                        <label for="teamName">Nama Tim</label>
+                        <input type="text" id="teamName" required placeholder="Masukkan nama tim Anda">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="playerCount">Jumlah Pemain</label>
+                        <input type="number" id="playerCount" min="1" max="10" required placeholder="Jumlah pemain (1-10)">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="tournament">Pilih Game yang Diinginkan</label>
+                        <select id="tournament" required>
+                            <!-- Opsi akan diisi oleh JavaScript -->
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="contact">Kontak (Email/WhatsApp)</label>
+                        <input type="text" id="contact" required placeholder="Email atau nomor WhatsApp">
+                    </div>
+                    
+                    <button type="submit" id="submitBtn">Daftar Sekarang!</button>
+                    <button type="button" id="cancelBtn" style="display: none;">Batal Edit</button>
+                </form>
+                
+                <div class="success-message" id="successMessage">
+                    Pendaftaran berhasil! Silakan tambah game lain atau selesaikan pendaftaran.
+                </div>
+                
+                <button type="button" id="submitAgainBtn">Daftarkan Game Lain</button>
+                
+                <div class="completion-message" id="completionMessage">
+                    <h3>Selamat! Anda telah mendaftar untuk semua game yang tersedia.</h3>
+                    <p>Klik tombol di bawah untuk menyelesaikan pendaftaran.</p>
+                </div>
+            </section>
+            
+            <section class="tournament-section">
+                <div class="section-title">
+                    <h2>Daftar Game Tersedia</h2>
+                    <span class="badge" id="gamesCount">5 game</span>
+                </div>
+                <div class="games-grid" id="tournamentsContainer">
+                    
+                </div>
+            </section>
+            
+            <section class="participants-section">
+                <div class="section-title">
+                    <h2>Daftar Games yang Ingin Diikuti</h2>
+                    <span class="badge" id="participantsCount">0 game</span>
+                </div>
+                <div id="participantsContainer">
+        
+                </div>
+                
+                <div class="final-submit-container">
+                    <button type="button" id="finalSubmitBtn">Selesaikan Pendaftaran</button>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <div class="modal" id="successModal">
+        <div class="modal-content">
+            <h2>Pendaftaran Berhasil!</h2>
+            <p>Terima kasih telah mendaftar di turnamen E-Sport kami. Kami akan menghubungi Anda melalui kontak yang telah diberikan untuk informasi lebih lanjut.</p>
+            <button id="modalCloseBtn">Tutup</button>
+        </div>
+    </div>
+
+    <script>
+        const tournaments = [
+            {
+                id: 1,
+                name: "Valorant",
+                game: "Valorant",
+                date: "15 Agustus 2023",
+                prize: "Rp 25.000.000",
+                participants: 32
+            },
+            {
+                id: 2,
+                name: "Mobile Legends",
+                game: "Mobile Legends",
+                date: "22 Agustus 2023",
+                prize: "Rp 50.000.000",
+                participants: 40
+            },
+            {
+                id: 3,
+                name: "DOTA 2",
+                game: "DOTA 2",
+                date: "5 September 2023",
+                prize: "Rp 75.000.000",
+                participants: 20
+            },
+            {
+                id: 4,
+                name: "League of Legends",
+                game: "League of Legends",
+                date: "18 September 2023",
+                prize: "Rp 60.000.000",
+                participants: 30
+            },
+            {
+                id: 5,
+                name: "Counter-Strike 2",
+                game: "Counter-Strike 2",
+                date: "30 September 2023",
+                prize: "Rp 45.000.000",
+                participants: 24
+            }
+        ];
+        
+        let participants = [];
+        let editingParticipantId = null;
+
+        function createElement(tag, className, textContent) {
+            const element = document.createElement(tag);
+            if (className) element.className = className;
+            if (textContent) element.textContent = textContent;
+            return element;
+        }
+
+        function renderTournaments() {
+            const container = document.getElementById('tournamentsContainer');
+            container.innerHTML = '';
+            
+            tournaments.forEach(tournament => {
+                const card = createElement('div', 'game-card');
+                card.dataset.id = tournament.id;
+                
+        
+                const isRegistered = participants.some(p => p.tournamentId == tournament.id);
+                if (isRegistered) {
+                    card.classList.add('registered');
+                }
+                
+                const title = createElement('div', 'game-title', tournament.name);
+                const game = createElement('div', 'game-detail', `Game: ${tournament.game}`);
+                const date = createElement('div', 'game-detail', `Tanggal: ${tournament.date}`);
+                const prize = createElement('div', 'game-detail', `Hadiah: ${tournament.prize}`);
+                const participantsCount = createElement('div', 'game-detail', `Jumlah Tim: ${tournament.participants}`);
+                
+                card.appendChild(title);
+                card.appendChild(game);
+                card.appendChild(date);
+                card.appendChild(prize);
+                card.appendChild(participantsCount);
+                
+                
+                card.addEventListener('click', () => {
+                    if (!card.classList.contains('registered')) {
+                        document.getElementById('tournament').value = tournament.id;
+                        
+                        document.querySelectorAll('.game-card').forEach(el => {
+                            el.classList.remove('selected');
+                        });
+                        card.classList.add('selected');
+                    }
+                });
+                
+                container.appendChild(card);
+            });
+            
+       
+            document.getElementById('gamesCount').textContent = `${tournaments.length} game`;
+        }
+
+        function populateTournamentDropdown() {
+            const dropdown = document.getElementById('tournament');
+            dropdown.innerHTML = '';
+            
+            const defaultOption = createElement('option');
+            defaultOption.value = '';
+            defaultOption.textContent = 'Pilih Game';
+            dropdown.appendChild(defaultOption);
+            
+            tournaments.forEach(tournament => {
+                const isRegistered = participants.some(p => p.tournamentId == tournament.id);
+                
+                if (!isRegistered) {
+                    const option = createElement('option');
+                    option.value = tournament.id;
+                    option.textContent = `${tournament.name} (${tournament.prize})`;
+                    dropdown.appendChild(option);
+                }
+            });
+        }
+
+        function renderParticipants() {
+            const container = document.getElementById('participantsContainer');
+            container.innerHTML = '';
+            
+            if (participants.length === 0) {
+                const emptyMsg = createElement('div', 'empty-message', 'Belum ada game yang didaftarkan. Pilih game dari daftar di atas.');
+                container.appendChild(emptyMsg);
+                
+                document.getElementById('finalSubmitBtn').style.display = 'none';
+                return;
+            }
+            
+            participants.forEach(participant => {
+                const tournament = tournaments.find(t => t.id == participant.tournamentId);
+                
+                const participantElement = createElement('div', 'participant');
+                
+                const headerDiv = createElement('div', 'participant-header');
+                const nameDiv = createElement('div', 'participant-name', participant.teamName);
+                
+                headerDiv.appendChild(nameDiv);
+                
+                const detailsDiv = createElement('div', 'participant-details');
+                detailsDiv.innerHTML = `
+                    <div>Turnamen: ${tournament.name}</div>
+                    <div>Jumlah Pemain: ${participant.playerCount}</div>
+                    <div>Kontak: ${participant.contact}</div>
+                `;
+                
+                const actionsDiv = createElement('div', 'participant-actions');
+                const editBtn = createElement('button', 'btn-edit', 'Edit');
+                const deleteBtn = createElement('button', 'btn-delete', 'Batalkan');
+                
+                editBtn.addEventListener('click', () => editParticipant(participant.id));
+                deleteBtn.addEventListener('click', () => deleteParticipant(participant.id));
+                
+                actionsDiv.appendChild(editBtn);
+                actionsDiv.appendChild(deleteBtn);
+                
+                participantElement.appendChild(headerDiv);
+                participantElement.appendChild(detailsDiv);
+                participantElement.appendChild(actionsDiv);
+                
+                container.appendChild(participantElement);
+            });
+       
+            document.getElementById('participantsCount').textContent = `${participants.length} game`;
+            
+        
+            if (participants.length > 0) {
+                document.getElementById('finalSubmitBtn').style.display = 'block';
+                
+             
+                if (participants.length === tournaments.length) {
+                    document.getElementById('completionMessage').style.display = 'block';
+                } else {
+                    document.getElementById('completionMessage').style.display = 'none';
+                }
+            } else {
+                document.getElementById('finalSubmitBtn').style.display = 'none';
+                document.getElementById('completionMessage').style.display = 'none';
+            }
+        }
+
+        function generateId() {
+            return Date.now().toString(36) + Math.random().toString(36).substr(2);
+        }
+
+        function handleFormSubmit(event) {
+            event.preventDefault();
+            
+            const teamName = document.getElementById('teamName').value;
+            const playerCount = document.getElementById('playerCount').value;
+            const tournamentId = document.getElementById('tournament').value;
+            const contact = document.getElementById('contact').value;
+            
+            if (!teamName || !playerCount || !tournamentId || !contact) {
+                alert('Harap isi semua field!');
+                return;
+            }
+            
+            const isAlreadyRegistered = participants.some(p => p.tournamentId == tournamentId);
+            if (isAlreadyRegistered && !editingParticipantId) {
+                alert('Game ini sudah terdaftar!');
+                return;
+            }
+            
+            if (editingParticipantId) {
+                const index = participants.findIndex(p => p.id === editingParticipantId);
+                if (index !== -1) {
+                    participants[index] = {
+                        ...participants[index],
+                        teamName,
+                        playerCount,
+                        tournamentId,
+                        contact
+                    };
+                }
+                
+                document.getElementById('submitBtn').textContent = 'Daftar Sekarang!';
+                document.getElementById('cancelBtn').style.display = 'none';
+                editingParticipantId = null;
+            } else {
+                participants.push({
+                    id: generateId(),
+                    teamName,
+                    playerCount,
+                    tournamentId,
+                    contact
+                });
+            }
+            
+         
+            renderTournaments();
+            populateTournamentDropdown();
+            renderParticipants();
+            
+      
+            document.getElementById('registrationForm').reset();
+            
+      
+            document.getElementById('successMessage').style.display = 'block';
+            document.getElementById('submitAgainBtn').style.display = 'block';
+            
+          
+            document.querySelectorAll('.game-card').forEach(el => {
+                el.classList.remove('selected');
+            });
+            
+            alert(editingParticipantId ? 'Pendaftaran berhasil diubah!' : 'Pendaftaran berhasil!');
+        }
+
+        function editParticipant(id) {
+            const participant = participants.find(p => p.id === id);
+            if (!participant) return;
+            
+            document.getElementById('teamName').value = participant.teamName;
+            document.getElementById('playerCount').value = participant.playerCount;
+            document.getElementById('tournament').value = participant.tournamentId;
+            document.getElementById('contact').value = participant.contact;
+            
+            document.querySelectorAll('.game-card').forEach(el => {
+                el.classList.remove('selected');
+                if (el.dataset.id == participant.tournamentId) {
+                    el.classList.add('selected');
+                }
+            });
+            
+            editingParticipantId = id;
+            document.getElementById('submitBtn').textContent = 'Simpan Perubahan';
+            document.getElementById('cancelBtn').style.display = 'inline-block';
+            
+        
+            document.getElementById('successMessage').style.display = 'none';
+            document.getElementById('submitAgainBtn').style.display = 'none';
+            
+    
+            document.querySelector('.form-section').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function deleteParticipant(id) {
+            if (confirm('Apakah Anda yakin ingin membatalkan pendaftaran ini?')) {
+                participants = participants.filter(p => p.id !== id);
+                renderTournaments();
+                populateTournamentDropdown();
+                renderParticipants();
+                alert('Pendaftaran berhasil dibatalkan!');
+            }
+        }
+
+        function cancelEdit() {
+            document.getElementById('registrationForm').reset();
+            document.getElementById('submitBtn').textContent = 'Daftar Sekarang!';
+            document.getElementById('cancelBtn').style.display = 'none';
+            editingParticipantId = null;
+            
+            document.querySelectorAll('.game-card').forEach(el => {
+                el.classList.remove('selected');
+            });
+            
+
+            document.getElementById('successMessage').style.display = 'none';
+            document.getElementById('submitAgainBtn').style.display = 'none';
+        }
+
+        function resetForm() {
+            document.getElementById('registrationForm').reset();
+            document.getElementById('submitBtn').textContent = 'Daftar Sekarang!';
+            document.getElementById('cancelBtn').style.display = 'none';
+            editingParticipantId = null;
+            
+
+            document.querySelectorAll('.game-card').forEach(el => {
+                el.classList.remove('selected');
+            });
+            
+            document.getElementById('successMessage').style.display = 'none';
+            document.getElementById('submitAgainBtn').style.display = 'none';
+            
+
+            document.getElementById('teamName').focus();
+        }
+
+        function finalSubmit() {
+
+            document.getElementById('successModal').style.display = 'flex';
+            createConfetti();
+        }
+
+        function createConfetti() {
+            const colors = ['#ff0000', '#00ff00', '#0000ff', '#ffff00', '#ff00ff', '#00ffff'];
+            
+            for (let i = 0; i < 100; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti';
+                confetti.style.left = Math.random() * 100 + 'vw';
+                confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                confetti.style.width = (Math.random() * 10 + 5) + 'px';
+                confetti.style.height = (Math.random() * 10 + 5) + 'px';
+                
+                document.body.appendChild(confetti);
+                
+                const animation = confetti.animate([
+                    { transform: `translateY(-100px) rotate(0deg)`, opacity: 1 },
+                    { transform: `translateY(100vh) rotate(${Math.random() * 360}deg)`, opacity: 0 }
+                ], {
+                    duration: Math.random() * 3000 + 2000,
+                    easing: 'cubic-bezier(0.1, 0.8, 0.1, 1)'
+                });
+                
+                animation.onfinish = () => {
+                    confetti.remove();
+                };
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            renderTournaments();
+            populateTournamentDropdown();
+            renderParticipants();
+            
+            document.getElementById('registrationForm').addEventListener('submit', handleFormSubmit);
+            document.getElementById('cancelBtn').addEventListener('click', cancelEdit);
+            document.getElementById('submitAgainBtn').addEventListener('click', resetForm);
+            document.getElementById('finalSubmitBtn').addEventListener('click', finalSubmit);
+            document.getElementById('modalCloseBtn').addEventListener('click', () => {
+                document.getElementById('successModal').style.display = 'none';
+            });
+            
+            document.getElementById('tournament').addEventListener('change', function() {
+                const selectedId = this.value;
+                
+                document.querySelectorAll('.game-card').forEach(el => {
+                    el.classList.remove('selected');
+                });
+                
+                if (selectedId) {
+                    const selectedGame = document.querySelector(`.game-card[data-id="${selectedId}"]`);
+                    if (selectedGame) {
+                        selectedGame.classList.add('selected');
+                    }
+                }
+            });
+            
+            window.addEventListener('click', (event) => {
+                if (event.target === document.getElementById('successModal')) {
+                    document.getElementById('successModal').style.display = 'none';
+                }
+            });
+        });
+    </script>
+</body>
+</html>
